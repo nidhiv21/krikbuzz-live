@@ -15,6 +15,11 @@ export async function checkPassword(password, stored) {
   return timingSafeEqual(await scryptAsync(password, salt, 64, COST), hash);
 }
 
+export const TEST_LOGINS = [
+  { email: 'fan@krikbuzz.test', password: 'krikbuzz-fan', name: 'Test Fan', role: 'fan' },
+  { email: 'reviewer@krikbuzz.test', password: 'krikbuzz-reviewer', name: 'Test Reviewer', role: 'admin' },
+];
+
 const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
 const bad = (message) => new HttpError(400, 'invalid_input', message);
 
@@ -40,6 +45,15 @@ export async function createAuth({ db, config }) {
       `INSERT INTO users (id, email, name, password_hash, role) VALUES ($1,$2,'Match Admin',$3,'admin')
        ON CONFLICT (email) DO UPDATE SET role = 'admin', password_hash = EXCLUDED.password_hash`,
       [randomUUID(), config.adminEmail.trim().toLowerCase(), await hashPassword(config.adminPassword)]);
+  }
+
+  // Public logins for reviewers, listed in the README. Off unless SEED_TEST_LOGINS=true.
+  if (config.seedTestLogins) {
+    for (const { email, password, name, role } of TEST_LOGINS) {
+      await db.query(
+        `INSERT INTO users (id, email, name, password_hash, role) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (email) DO NOTHING`,
+        [randomUUID(), email, name, await hashPassword(password), role]);
+    }
   }
 
   async function userFromRequest(req) {

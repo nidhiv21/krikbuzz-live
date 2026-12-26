@@ -38,6 +38,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     redisUrl: env.REDIS_URL || null,
     adminEmail: env.ADMIN_EMAIL || null,
     adminPassword: env.ADMIN_PASSWORD || null,
+    seedTestLogins: env.SEED_TEST_LOGINS === 'true',
     ballIntervalMs,
     demoOvers: Math.max(1, int(env.DEMO_OVERS, 20)),
     demoKeepGames: Math.max(2, int(env.DEMO_KEEP_GAMES, 10)),

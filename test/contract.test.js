@@ -181,3 +181,12 @@ test('push accepts real push services only', async () => {
   assert.equal((await s.post('/api/matches/demo/push', { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys } })).status, 201);
   assert.equal((await s.call('DELETE', '/api/matches/demo/push', { body: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc' } })).status, 204);
 });
+
+test('reviewer logins exist only when switched on', async (t) => {
+  const { TEST_LOGINS } = await import('../server/auth.js');
+  assert.equal((await s.post('/api/auth/login', TEST_LOGINS[1])).status, 401);
+  const open = await boot({ seedTestLogins: true });
+  t.after(() => open.close());
+  const roles = await Promise.all(TEST_LOGINS.map(async (l) => (await open.post('/api/auth/login', l)).body.user.role));
+  assert.deepEqual(roles, ['fan', 'admin']);
+});

@@ -20,7 +20,40 @@ Copy `.env.example` to `.env` to set an admin account, an LLM key, Postgres or R
 | `npm run test:live -- https://your-link` | Checks a deployed link: 50 clients, order, latency, reconnect, contract |
 | `docker compose up --build` | Two instances behind nginx with Postgres and Redis, on port 8080 |
 
+## Test logins
+
+Created when `SEED_TEST_LOGINS=true`, as in `render.yaml`. They are public on purpose. The only extra power an admin has is bowling balls.
+
+| Role | Email | Password |
+|---|---|---|
+| Fan | `fan@krikbuzz.test` | `krikbuzz-fan` |
+| Admin | `reviewer@krikbuzz.test` | `krikbuzz-reviewer` |
+
+## Feature status
+
+| Item | Status |
+|---|---|
+| M1 Auth and roles | Done, tested |
+| M2 Live feed and scorecard | Done, tested |
+| M3 Realtime and replay | Done, tested locally with 50 clients |
+| M4 Predictions and leaderboard | Done, tested |
+| M5 Chat, rate limit, moderation | Done. Word filter tested; LLM layer tested with fake replies only |
+| M6 Commentary and Ask the match | Done. Tested with fake LLM replies and with no LLM; not yet with a real key |
+| M7 Mobile UI, states, accessibility basics | Done, checked in a browser |
+| G1 Two instances with Redis | Done, tested in CI on real Postgres and Redis |
+| G2 Innings summary | Done. Same LLM caveat as M6 |
+| Bonus: offline scorecard (PWA) | Done, checked in a browser |
+| Bonus: wicket push, voice questions | Built, not yet tried on a real device |
+
+## AI usage log
+
+- **Claude Code (Claude Opus 5.6)** wrote the code, tests, configuration and documentation in this repository, working from the project brief and the author's prompts.
+- It also ran the automated tests, the 50-client check and the browser checks reported above.
+- **In the app itself**, an LLM is used at runtime for commentary, question routing, moderation and innings summaries, as described below.
+
 ## How it fits together
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the diagram, data model and trade-offs.
 
 ```
 simulator ──> one transaction: lock match row, store ball with next seq, update score, score predictions
