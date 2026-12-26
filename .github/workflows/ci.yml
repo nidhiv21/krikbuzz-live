@@ -24,4 +24,15 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: PGPASSWORD=ci createdb -h localhost -U postgres contract
-      - run: npm test
+      - name: npm test
+        shell: bash
+        run: |
+          npm test 2>&1 | tee test.log || { grep -E '^✖|Error' test.log | sort -u | head -8 | sed 's/^/::error::/'; exit 1; }
+      - name: Repeat the prediction race on real Postgres
+        shell: bash
+        run: |
+          for i in 1 2 3 4 5 6 7 8; do
+            PGPASSWORD=ci createdb -h localhost -U postgres race$i
+            TEST_CONTRACT_DATABASE_URL=postgres://postgres:ci@localhost:5432/race$i node --test test/contract.test.js > race.log 2>&1 \
+              || { grep -E '^✖|Error' race.log | sort -u | head -8 | sed "s/^/::error::run $i /"; exit 1; }
+          done

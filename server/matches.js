@@ -65,7 +65,8 @@ export function createMatches({ db, hub, store, config, instanceId, onBall }) {
       const state = applyBall(match, row.state, draft);
       const ball = { seq: row.seq + 1, ...draft, score: scoreOf(match, state), ts: Date.now() };
 
-      await q('INSERT INTO balls (match_id, seq, game, innings, over_no, data) VALUES ($1,$2,$3,$4,$5,$6)',
+      // clock_timestamp(), not now(): the time after the lock was won, not when the transaction began.
+      await q('INSERT INTO balls (match_id, seq, game, innings, over_no, data, created_at) VALUES ($1,$2,$3,$4,$5,$6,clock_timestamp())',
         [match.id, ball.seq, ball.game, ball.innings, ball.over, JSON.stringify(ball)]);
       await q('UPDATE matches SET seq = $2, state = $3 WHERE id = $1', [match.id, ball.seq, JSON.stringify(state)]);
       if (needLease) {
@@ -161,7 +162,7 @@ export function createMatches({ db, hub, store, config, instanceId, onBall }) {
           throw new HttpError(409, 'over_locked', 'Predictions for this over are locked.', { next });
         }
         const [row] = await q(
-          `INSERT INTO predictions (match_id, game, innings, over_no, user_id, bucket) VALUES ($1,$2,$3,$4,$5,$6)
+          `INSERT INTO predictions (match_id, game, innings, over_no, user_id, bucket, created_at) VALUES ($1,$2,$3,$4,$5,$6,clock_timestamp())
            ON CONFLICT DO NOTHING RETURNING game, innings, over_no AS over, bucket, status, points`,
           [id, inGame, innings, over, user.id, bucket]);
         if (!row) throw new HttpError(409, 'already_predicted', 'You have already predicted this over.');
