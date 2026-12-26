@@ -1,0 +1,19 @@
+# Render blueprint: one web service and one Postgres. Add REDIS_URL and raise numInstances to scale out.
+# A free web service sleeps when idle and a free database expires, so use paid plans for a link that must stay live.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DATABASE_URL, fromDatabase: { name: krikbuzz-db, property: connectionString } }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+databases:
+  - name: krikbuzz-db
+    plan: basic-256mb
+    region: singapore
